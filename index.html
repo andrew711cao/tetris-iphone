@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>俄罗斯方块</title>
+
+  <!-- iOS Safari / Standalone App Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="俄罗斯方块" />
+  <meta name="theme-color" content="#0b1021" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>TETRIS</h1>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-pill">
+          <span class="stat-label">得分</span>
+          <strong id="scoreValue" class="stat-value">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">最高</span>
+          <strong id="bestValue" class="stat-value">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">等级</span>
+          <strong id="levelValue" class="stat-value">1</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">消行</span>
+          <strong id="linesValue" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="installHelpBtn" class="icon-btn" type="button" aria-label="安装到 iPhone" title="安装到 iPhone">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m8 7 4-4 4 4" />
+            <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+          </svg>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="切换音效" title="切换音效">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="暂停或继续" title="暂停/继续">
+          <svg id="pauseIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <svg id="playIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Area -->
+    <main class="stage">
+      <aside class="side-rail">
+        <div class="mini-panel">
+          <span class="mini-label">暂存 HOLD</span>
+          <canvas id="holdCanvas" width="96" height="72"></canvas>
+        </div>
+
+        <div class="mini-panel next-panel">
+          <span class="mini-label">下一个</span>
+          <canvas id="nextCanvas" width="96" height="200"></canvas>
+        </div>
+
+        <button id="restartQuickBtn" class="mini-action-btn" type="button">重开</button>
+      </aside>
+
+      <section class="board-wrap">
+        <canvas id="boardCanvas" width="300" height="600" aria-label="俄罗斯方块棋盘"></canvas>
+
+        <!-- Combo / Line Clear Toast -->
+        <div id="bannerToast" class="banner-toast hidden" aria-live="polite"></div>
+
+        <!-- Overlay: Start / Pause / Game Over -->
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <h2 id="overlayTitle">俄罗斯方块</h2>
+            <p id="overlayDesc">点击下方开始游戏，支持底部按键或直接在棋盘滑动/点击操作。</p>
+            <div id="overlayStats" class="overlay-stats hidden">
+              <div><span>本局得分</span><strong id="finalScore">0</strong></div>
+              <div><span>历史最高</span><strong id="finalBest">0</strong></div>
+            </div>
+            <div class="overlay-actions">
+              <button id="primaryActionBtn" class="primary-btn" type="button">开始游戏</button>
+              <button id="secondaryActionBtn" class="secondary-btn hidden" type="button">重新开始</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Touch Arcade Controls -->
+    <footer class="controls" aria-label="触控操作区">
+      <div class="control-row">
+        <div class="dpad-group">
+          <button class="ctrl-btn" data-action="left" type="button" aria-label="左移">◀</button>
+          <button class="ctrl-btn" data-action="down" type="button" aria-label="加速下落">▼</button>
+          <button class="ctrl-btn" data-action="right" type="button" aria-label="右移">▶</button>
+        </div>
+
+        <div class="action-group">
+          <button class="ctrl-btn accent-btn" data-action="rotateCCW" type="button" aria-label="逆时针旋转">↺</button>
+          <button class="ctrl-btn accent-btn primary-rotate" data-action="rotateCW" type="button" aria-label="顺时针旋转">↻</button>
+        </div>
+      </div>
+
+      <div class="control-subrow">
+        <button class="sub-btn" data-action="hold" type="button">暂存 HOLD</button>
+        <button class="sub-btn drop-btn" data-action="hardDrop" type="button">直落 HARD DROP ⤓</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Install to iPhone Modal -->
+  <div id="installModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="installModalTitle">安装到 iPhone 主屏幕</h3>
+        <button id="closeInstallModalBtn" class="close-btn" type="button" aria-label="关闭">✕</button>
+      </div>
+      <ol class="install-steps">
+        <li>使用 iPhone 上的 <strong>Safari 浏览器</strong> 打开本游戏网址。</li>
+        <li>点击底部工具栏中间的 <strong>「分享」</strong> 按钮（方框带向上箭头图标）。</li>
+        <li>向下滑动菜单，选择 <strong>「添加到主屏幕」</strong>，再点击右上角 <strong>「添加」</strong>。</li>
+        <li>返回桌面点击 <strong>「俄罗斯方块」</strong> 图标，即可全屏、离线畅玩！</li>
+      </ol>
+      <p class="install-note">提示：通过 HTTPS 网址部署后，离线缓存（Service Worker）也会自动生效，断网也能玩。</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
